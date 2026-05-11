@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Functions
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // User Profiles
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.uid == request.auth.uid 
+          && data.email is string 
+          && data.displayName is string 
+          && data.displayName.size() <= 100;
+      }
+      
+      allow get: if isSignedIn();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) 
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'bio', 'location']);
+    }
+
+    // Listings
+    match /listings/{listingId} {
+      function isValidListing(data) {
+        return data.ownerId == request.auth.uid
+          && data.title is string && data.title.size() <= 100
+          && data.description is string && data.description.size() <= 2000
+          && data.category is string
+          && data.status in ['active', 'completed', 'hidden']
+          && (!('telegramHandle' in data) || (data.telegramHandle is string && data.telegramHandle.size() <= 100))
+          && (!('twitterHandle' in data) || (data.twitterHandle is string && data.twitterHandle.size() <= 100));
+      }
+
+      allow list: if true;
+      allow get: if true;
+      allow create: if isSignedIn() && isValidListing(incoming());
+      allow update: if isOwner(existing().ownerId) && isValidListing(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'photos', 'category', 'condition', 'desiredItems', 'status', 'updatedAt', 'telegramHandle', 'twitterHandle']);
+      allow delete: if isOwner(existing().ownerId);
+    }
+
+    // Offers
+    match /offers/{offerId} {
+      function isValidOffer(data) {
+        return data.senderId == request.auth.uid
+          && data.receiverId is string
+          && data.listingId is string
+          && data.status == 'pending';
+      }
+
+      allow list: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      allow get: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      allow create: if isSignedIn() && isValidOffer(incoming());
+      allow update: if isSignedIn() && (
+        (isOwner(existing().senderId) && incoming().diff(existing()).affectedKeys().hasOnly(['status']) && incoming().status == 'withdrawn') ||
+        (isOwner(existing().receiverId) && incoming().diff(existing()).affectedKeys().hasOnly(['status']) && incoming().status in ['accepted', 'rejected'])
+      );
+    }
+
+    // Messages
+    match /conversations/{convId}/messages/{msgId} {
+      allow read, write: if isSignedIn() && (request.auth.uid in convId.split('_'));
+    }
+  }
+}

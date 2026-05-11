@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "bio": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["none", "pending", "verified"] },
+        "rating": { "type": "number" },
+        "tradeCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "An item or service offered for barter",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "condition": { "type": "string", "enum": ["new", "like-new", "good", "fair", "poor"] },
+        "photos": { "type": "array", "items": { "type": "string" } },
+        "location": { "type": "string" },
+        "desiredItems": { "type": "string" },
+        "valueEstimate": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "completed", "hidden"] },
+        "telegramHandle": { "type": "string" },
+        "twitterHandle": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "description", "category", "status"]
+    },
+    "Offer": {
+      "title": "Offer",
+      "description": "A trade proposal between two users",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "senderId": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "listingId": { "type": "string" },
+        "offeredItemIds": { "type": "array", "items": { "type": "string" } },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "withdrawn"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "receiverId", "listingId", "status"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A chat message between traders",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/listings/{listingId}": {
+      "schema": "Listing",
+      "description": "Marketplace listings"
+    },
+    "/offers/{offerId}": {
+      "schema": "Offer",
+      "description": "Trade offers"
+    },
+    "/conversations/{convId}/messages/{msgId}": {
+      "schema": "Message",
+      "description": "Chat messages"
+    }
+  }
+}

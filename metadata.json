@@ -1,0 +1,13 @@
+{
+  "name": "KindTrade - The Barter Marketplace",
+  "description": "A modern barter-only platform where users trade goods and services without money. Inspired by PaynKind.",
+  "requestFramePermissions": [
+    "camera",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "authentication",
+    "real-time-database",
+    "image-storage"
+  ]
+}
